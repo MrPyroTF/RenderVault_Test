@@ -1,0 +1,197 @@
+<app-product-navbar></app-product-navbar>
+
+<section class="publicar-page">
+  <div class="publicar-container">
+    <div class="publicar-header">
+      <h1>Publicar nuevo modelo 3D</h1>
+      <p>Configura la información, vista previa interactiva y enlaces de descarga para el catálogo de RenderVault.</p>
+    </div>
+
+    <div class="form-card">
+      <div class="form-grid-2">
+        <div class="campo">
+          <label for="nombreModelo">Nombre del modelo</label>
+          <input id="nombreModelo"
+                 type="text"
+                 [(ngModel)]="nombreModelo"
+                 placeholder="Ej. Shockwave Cybertronian Armor" />
+        </div>
+
+        <div class="campo">
+          <label for="precioModelo">Precio (MXN / USD)</label>
+          <input id="precioModelo"
+                 type="number"
+                 min="1"
+                 step="0.01"
+                 [(ngModel)]="precio"
+                 placeholder="Ej. 250" />
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="urlPreviewGlb">Link de GitHub del modelo en .glb (previsualización)</label>
+        <input id="urlPreviewGlb"
+               type="url"
+               [(ngModel)]="urlPreviewGlb"
+               placeholder="https://raw.githubusercontent.com/.../modelo.glb" />
+        <div class="preview-box" *ngIf="urlPreviewGlb.trim()">
+          <model-viewer [src]="urlPreviewGlb.trim()"
+                        alt="Vista previa del modelo 3D"
+                        camera-controls
+                        auto-rotate
+                        style="width: 100%; height: 300px;"></model-viewer>
+        </div>
+      </div>
+
+      <div class="campo">
+        <span class="etiqueta-grupo">Tipos de archivos disponibles (para el acordeón del comprador)</span>
+        <div class="casillas-grid">
+          <label class="casilla-item"
+                 *ngFor="let fmt of formatosOpciones"
+                 [class.active]="formatosSeleccionados[fmt]">
+            <input type="checkbox"
+                   [checked]="formatosSeleccionados[fmt]"
+                   (change)="onToggleFormato(fmt, $any($event.target).checked)" />
+            <span>{{ fmt }}</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Apartados dinámicos de enlaces de descarga según casillas marcadas -->
+      <div class="enlaces-dinamicos" *ngIf="formatosActivos.length > 0">
+        <h3>Enlaces de descarga por formato</h3>
+        <div class="campo-enlace" *ngFor="let fmt of formatosActivos">
+          <label [for]="'link-' + fmt">{{ fmt }}</label>
+          <input [id]="'link-' + fmt"
+                 type="url"
+                 [(ngModel)]="enlacesDescarga[fmt]"
+                 [placeholder]="'Link de descarga para formato ' + fmt" />
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="descripcionModelo">Descripción</label>
+        <textarea id="descripcionModelo"
+                  rows="4"
+                  [(ngModel)]="descripcion"
+                  placeholder="Describe topología, texturas, rigs o detalles del modelo..."></textarea>
+      </div>
+
+      <p class="mensaje-exito" *ngIf="mensajeExito">{{ mensajeExito }}</p>
+
+      <div class="form-actions">
+        <button type="button"
+                class="btn-publicar"
+                [disabled]="enviando"
+                (click)="onClickPublicar()">
+          {{ enviando ? 'Publicando...' : 'Publicar Modelo' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MODAL DE ERROR (sin casillas marcadas o validación pendiente) -->
+<div class="modal-overlay" *ngIf="modalErrorMensaje" (click)="cerrarModalError()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Aviso de validación</h3>
+      <button type="button" class="btn-close" (click)="cerrarModalError()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>{{ modalErrorMensaje }}</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-accept" (click)="cerrarModalError()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE TÉRMINOS Y CONDICIONES ANTES DE PUBLICAR -->
+<div class="modal-overlay" *ngIf="mostrarModalTerminos" (click)="rechazarTerminos()">
+  <div class="modal-card modal-card-lg" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Términos y Condiciones de Uso</h3>
+      <button type="button" class="btn-close" (click)="rechazarTerminos()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>
+        Antes de publicar tu modelo en RenderVault, debes aceptar los Términos y Condiciones de Uso:
+      </p>
+
+      <h4>Naturaleza del Servicio y Responsable Legal</h4>
+      <p>
+        RenderVault opera como una plataforma digital de intermediación que facilita la comercialización de
+        licencias de uso de modelos 3D y la gestión de comisiones creativas entre modeladores
+        ("Vendedores") y usuarios ("Compradores"). El responsable legal de la operación de RenderVault se
+        identifica formalmente en los avisos de la plataforma conforme a la legislación mexicana aplicable.
+        RenderVault no es propietario ni autor de los modelos publicados en el catálogo general.
+      </p>
+
+      <h4>Esquemas de Compra y Custodia de Comisiones (Escrow)</h4>
+      <ul>
+        <li>
+          <strong>Modelos de Catálogo General:</strong> Se adquieren mediante un pago único que concede una
+          licencia digital de uso comercial o personal según corresponda.
+        </li>
+        <li>
+          <strong>Comisiones Personalizadas:</strong> Proyectos a medida con un arancel por intermediación del 18%
+          para RenderVault. Los pagos pueden ser en una exhibición o parcialidades. Los fondos son
+          gestionados bajo un esquema operativo de custodia y retención para asegurar el cumplimiento,
+          estableciéndose reglas claras de resolución en caso de cancelación por falta de respuesta,
+          incumplimiento parcial o total de entrega.
+        </li>
+      </ul>
+
+      <h4>Modificaciones y Notificación de Cambios Legales</h4>
+      <p>
+        RenderVault se reserva el derecho de modificar estos Términos y Condiciones y su marco legal.
+        Cualquier actualización sustancial será notificada formalmente a los usuarios registrados mediante
+        correo electrónico y avisos destacados en la plataforma, constituyendo el uso continuado la
+        aceptación de los nuevos términos.
+      </p>
+
+      <h4>Estructura Optimizada de Comisiones para Vendedores</h4>
+      <ul>
+        <li>
+          <strong>Vendedor Nuevo (15%):</strong> Nivel inicial para cuentas de reciente creación hasta
+          cumplir los estándares de transición.
+        </li>
+        <li>
+          <strong>Vendedor Frecuente (12%):</strong> Aplicable a quienes publiquen al menos 2 modelos
+          3D al mes y alcancen un volumen conjunto mínimo de 10 ventas mensuales entre todas sus
+          publicaciones.
+        </li>
+        <li>
+          <strong>Vendedor Destacado (10%):</strong> Para creadores de alto rendimiento que mantengan
+          al menos 1 publicación mensual y cumplan con estrictos estándares de calidad y actividad
+          validados por la plataforma.
+        </li>
+        <li>
+          <strong>Venta Promocionada (18%):</strong> Aplica a publicaciones
+          destacadas por más de 24 horas continuas en la página principal.
+        </li>
+      </ul>
+
+      <h4>Prohibición de Multicuentas y Sanciones Progresivas</h4>
+      <p>
+        Se prohíbe la creación de múltiples cuentas para reventa interna. Se aplicará un sistema de
+        sanciones progresivas que incluye investigación, suspensión temporal, resolución formal y
+        suspensión definitiva con retención contractual de fondos ante fraude verificado.
+      </p>
+
+      <h4>Gestión de Riesgo en Comisiones</h4>
+      <p>
+        En caso de detectarse abandono de proyecto o fraude comprobado por parte de un Vendedor en
+        comisiones, se aplicará la suspensión de privilegios de comisiones, exclusión de algoritmos de
+        recomendación y el reembolso íntegro del 100% al Comprador.
+      </p>
+    </div>
+    <div class="modal-footer modal-footer-actions">
+      <button type="button" class="btn-reject" (click)="rechazarTerminos()">No acepto</button>
+      <button type="button" class="btn-accept" (click)="aceptarTerminosYPublicar()">Acepto</button>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>

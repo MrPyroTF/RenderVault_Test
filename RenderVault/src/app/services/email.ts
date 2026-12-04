@@ -5,9 +5,10 @@ import emailjs from '@emailjs/browser';
   providedIn: 'root'
 })
 export class EmailService {
-  // Credenciales con las que funciona EmailJS
+  //Credenciales de EmailJS
   private serviceId = 'service_xj4fn7q';
-  private templateId = 'template_vjf6evd';
+  private orderTemplateId = 'template_vjf6evd';
+  private registerTemplateId = 'template_wzqy2co';
   private publicKey = 'lxcAsElzwVw3ve67E';
 
   constructor() { }
@@ -26,6 +27,25 @@ export class EmailService {
       total_amount: subtotal.toFixed(2)
     };
 
-    return emailjs.send(this.serviceId, this.templateId, templateParams, this.publicKey);
+    return emailjs.send(this.serviceId, this.orderTemplateId, templateParams, this.publicKey);
+  }
+
+  sendRegistrationEmail(data: {
+    email: string;
+    fullName: string;
+    username: string;
+    userType: string;
+  }): Promise<any> {
+    const templateParams = {
+      email: data.email,
+      to_email: data.email,
+      to_name: data.fullName,
+      nombre_completo: data.fullName,
+      username: data.username,
+      nombre_usuario: data.username,
+      tipo_usuario: data.userType
+    };
+
+    return emailjs.send(this.serviceId, this.registerTemplateId, templateParams, this.publicKey);
   }
 }

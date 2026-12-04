@@ -5,12 +5,36 @@
     </a>
   </div>
 
+  <!-- Barra de búsqueda central (escritorio) -->
+  <form class="navbar-search" (ngSubmit)="onSearchSubmit()" role="search">
+    <input type="search"
+           name="navbarSearchInput"
+           class="nav-search-input"
+           [(ngModel)]="searchQuery"
+           placeholder="Buscar modelos 3D, formatos, creadores..."
+           aria-label="Buscar modelos 3D" />
+    <button *ngIf="searchQuery"
+            type="button"
+            class="nav-search-clear"
+            (click)="clearSearch()"
+            aria-label="Limpiar búsqueda"
+            title="Limpiar búsqueda">
+      ✕
+    </button>
+    <button type="submit" class="nav-search-btn" aria-label="Buscar" title="Buscar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+    </button>
+  </form>
+
   <div class="navbar-right">
     <nav class="nav-links">
-      <a routerLink="/productos">Productos</a>
-      <a routerLink="/comisiones">Comisiones</a>
-      <a routerLink="/about-us">Sobre Nosotros</a>
-      <a routerLink="/soporte">Soporte</a>
+      <a routerLink="/productos" routerLinkActive="active-link" (click)="irAProductos()">Productos</a>
+      <a routerLink="/comisiones" routerLinkActive="active-link">Comisiones</a>
+      <a routerLink="/about-us" routerLinkActive="active-link">Sobre Nosotros</a>
+      <a routerLink="/soporte" routerLinkActive="active-link">Soporte</a>
     </nav>
 
     <!-- Ícono del Carrito -->
@@ -49,6 +73,7 @@
 
         <!-- Opciones exclusivas si es Vendedor detectado desde la sesión -->
         <ng-container *ngIf="isSeller">
+          <button type="button" class="dropdown-item" (click)="irAPublicarModelo()">Publicar Modelo</button>
           <a routerLink="/mis-modelos" (click)="toggleUserDropdown()">Mis Modelos Publicados</a>
           <a routerLink="/gestionar-comisiones" (click)="toggleUserDropdown()">Gestionar Comisiones</a>
         </ng-container>
@@ -64,10 +89,25 @@
 
   <!-- Menú responsivo para móviles -->
   <div class="mobile-menu" [class.open]="isMenuOpen">
-    <a routerLink="/productos" (click)="toggleMenu()">Productos</a>
-    <a routerLink="/comisiones" (click)="toggleMenu()">Comisiones</a>
-    <a routerLink="/about-us" (click)="toggleMenu()">Sobre Nosotros</a>
-    <a routerLink="/soporte" (click)="toggleMenu()">Soporte</a>
+    <form class="mobile-search-form" (ngSubmit)="onSearchSubmit()" role="search">
+      <input type="search"
+             name="mobileSearchInput"
+             class="nav-search-input mobile-search-input"
+             [(ngModel)]="searchQuery"
+             placeholder="Buscar modelos 3D..."
+             aria-label="Buscar modelos 3D en móvil" />
+      <button type="submit" class="nav-search-btn mobile-search-btn" aria-label="Buscar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
+    </form>
+
+    <a routerLink="/productos" routerLinkActive="active-link" (click)="irAProductos()">Productos</a>
+    <a routerLink="/comisiones" routerLinkActive="active-link" (click)="toggleMenu()">Comisiones</a>
+    <a routerLink="/about-us" routerLinkActive="active-link" (click)="toggleMenu()">Sobre Nosotros</a>
+    <a routerLink="/soporte" routerLinkActive="active-link" (click)="toggleMenu()">Soporte</a>
 
     <ng-container *ngIf="!currentUser">
       <a routerLink="/login" (click)="toggleMenu()">Iniciar Sesión</a>
@@ -79,6 +119,7 @@
       <a routerLink="/mis-compras" (click)="toggleMenu()">Mis Compras</a>
 
       <ng-container *ngIf="isSeller">
+        <a (click)="irAPublicarModelo()">Publicar Modelo</a>
         <a routerLink="/mis-modelos" (click)="toggleMenu()">Mis Modelos Publicados</a>
         <a routerLink="/gestionar-comisiones" (click)="toggleMenu()">Gestionar Comisiones</a>
       </ng-container>

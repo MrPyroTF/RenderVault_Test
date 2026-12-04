@@ -14,7 +14,8 @@
           <div class="cart-item-card" *ngFor="let item of cartItems">
 
             <div class="item-thumbnail">
-              <model-viewer [src]="getModelUrl(item)"
+              <model-viewer *ngIf="getModelUrl(item)"
+                            [src]="getModelUrl(item)"
                             interaction-prompt="none"
                             disable-zoom
                             disable-tap
@@ -61,8 +62,8 @@
       </div>
 
       <div class="summary-actions">
-        <button class="btn-checkout" (click)="checkout()" [disabled]="isProcessingCheckout">
-          {{ isProcessingCheckout ? 'Procesando...' : 'Finalizar Compra' }}
+        <button class="btn-checkout" (click)="openStripePaymentModal()" [disabled]="isProcessingCheckout">
+          Pagar
         </button>
         <a routerLink="/productos" class="btn-continue">Seguir Explorando</a>
       </div>
@@ -72,7 +73,7 @@
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
           <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
         </svg>
-        <span>Transacción encriptada y protegida por SSL</span>
+        <span>Sus pagos seran procesados de forma segura</span>
       </div>
     </aside>
 
@@ -86,7 +87,72 @@
   </ng-template>
 </main>
 
-<!-- Modal de Compra Completada -->
+<div class="modal-backdrop" *ngIf="showStripeModal" (click)="closeStripeModal()">
+  <div class="stripe-modal" (click)="$event.stopPropagation()">
+    <div class="stripe-modal-header">
+      <div>
+        <h2>Completar Pago</h2>
+      </div>
+      <button type="button" class="btn-close-modal" (click)="closeStripeModal()" [disabled]="isProcessingCheckout">✕</button>
+    </div>
+
+    <div class="stripe-order-summary">
+      <div class="stripe-summary-row">
+        <span>Artículos en carrito ({{ totalItems }})</span>
+        <span>${{ subtotal.toFixed(2) }} MXN</span>
+      </div>
+      <div class="stripe-summary-row">
+        <span>IVA (16%)</span>
+        <span>${{ iva.toFixed(2) }} MXN</span>
+      </div>
+      <div class="stripe-summary-total">
+        <span>Total a cobrar</span>
+        <strong>${{ total.toFixed(2) }} MXN</strong>
+      </div>
+    </div>
+
+    <form (ngSubmit)="confirmStripePayment()" class="stripe-form">
+      <div class="form-group">
+        <label for="cardholderName">Nombre del titular de la tarjeta</label>
+        <input id="cardholderName"
+               type="text"
+               [(ngModel)]="cardholderName"
+               name="cardholderName"
+               placeholder="Como aparece en la tarjeta"
+               [disabled]="isProcessingCheckout"
+               required />
+      </div>
+
+      <div class="form-group">
+        <label>Número de tarjeta</label>
+        <div id="stripe-card-number" class="stripe-card-box"></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Fecha de expiración</label>
+          <div id="stripe-card-expiry" class="stripe-card-box"></div>
+        </div>
+        <div class="form-group">
+          <label>CVV</label>
+          <div id="stripe-card-cvc" class="stripe-card-box"></div>
+        </div>
+      </div>
+
+      <p class="stripe-error" *ngIf="stripeErrorMessage">{{ stripeErrorMessage }}</p>
+
+      <div class="modal-actions">
+        <button type="submit" class="btn-modal-primary" [disabled]="isProcessingCheckout">
+          {{ isProcessingCheckout ? 'Procesando pago...' : 'Pagar $' + total.toFixed(2) + ' MXN' }}
+        </button>
+        <button type="button" class="btn-modal-secondary" (click)="closeStripeModal()" [disabled]="isProcessingCheckout">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="modal-backdrop" *ngIf="showSuccessModal" (click)="closeSuccessModal()">
   <div class="success-modal" (click)="$event.stopPropagation()">
     <div class="modal-icon">
@@ -98,12 +164,33 @@
     <h2>¡Compra Completada con Éxito!</h2>
     <p class="modal-order-id">Orden: <span>{{ completedOrderId }}</span></p>
     <p class="modal-description">
-      Hemos enviado el recibo de compra a <strong>{{ completedOrderEmail }}</strong>. Tus modelos 3D ya están disponibles para descargar en tu biblioteca.
+      Hemos enviado el recibo de compra a <strong>{{ completedOrderEmail }}</strong>. Tus modelos 3D ya están disponibles para descargar en tu biblioteca de descargas.
     </p>
 
     <div class="modal-actions">
       <button class="btn-modal-primary" (click)="goToMyPurchases()">Ir a Mis Compras</button>
       <button class="btn-modal-secondary" (click)="closeSuccessModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" *ngIf="alertModal.visible" (click)="closeAlertModal()">
+  <div class="success-modal" (click)="$event.stopPropagation()">
+    <div class="modal-icon" [class.warning-icon]="alertModal.type === 'warning'" [class.error-icon]="alertModal.type === 'error'">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+    </div>
+
+    <h2>{{ alertModal.title }}</h2>
+    <p class="modal-description">{{ alertModal.message }}</p>
+
+    <div class="modal-actions">
+      <button class="btn-modal-primary" (click)="closeAlertModal()">
+        {{ alertModal.redirectLogin ? 'Ir a Iniciar Sesión' : 'Entendido' }}
+      </button>
     </div>
   </div>
 </div>

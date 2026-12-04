@@ -3,7 +3,6 @@
 <main class="detail-container" *ngIf="product">
   <section class="product-main-grid">
 
-    <!-- Modelo 3d interactivo dinámico -->
     <div class="viewport-3d-wrapper">
       <model-viewer [src]="product.modelSrc"
                     [alt]="product.alt"
@@ -17,24 +16,27 @@
 
     <div class="product-info-panel">
       <h1 class="product-title">{{ product.title }}</h1>
-      <span class="product-badge">{{ product.badge }}</span>
+      <p class="product-seller" *ngIf="product.sellerUsername">@{{ product.sellerUsername }}</p>
 
       <div class="product-price">
         ${{ product.price }} <span class="currency-code">MXN</span>
       </div>
 
-      <div class="file-type-selector">
-        <label for="fileType">Tipo de archivo</label>
-        <select id="fileType" class="select-input" (change)="onFileChange($event)">
-          <option value="fbx">FBX (.fbx)</option>
-          <option value="obj">OBJ (.obj)</option>
-          <option value="glb">glTF / GLB (.glb)</option>
+      <div class="file-type-selector" *ngIf="availableFileTypes.length > 0">
+        <label for="fileType">Tipo de archivo disponible</label>
+        <select id="fileType"
+                class="select-input"
+                [value]="selectedFileType"
+                (change)="onFileChange($event)">
+          <option *ngFor="let fmt of availableFileTypes" [value]="fmt.value">
+            {{ fmt.label }}
+          </option>
         </select>
       </div>
 
       <div class="action-buttons">
-        <button class="btn-buy-now" (click)="buyNow()">Comprar</button>
-        <button class="btn-add-cart" (click)="addToCart()">Añadir al carrito</button>
+        <button class="btn-buy-now" [disabled]="availableFileTypes.length === 0" (click)="buyNow()">Comprar</button>
+        <button class="btn-add-cart" [disabled]="availableFileTypes.length === 0" (click)="addToCart()">Añadir al carrito</button>
       </div>
 
       <div class="description-accordion">
@@ -46,11 +48,9 @@
     </div>
   </section>
 
-  <!-- Parte de reseñas -->
   <section class="reviews-section">
     <h2>Latest reviews</h2>
 
-    <!-- Formulario para dejar reseña -->
     <div class="review-form-card">
       <h3>Escribe tu reseña</h3>
       <div class="star-rating-input">
@@ -63,10 +63,16 @@
           ★
         </span>
       </div>
-      <textarea [value]="newComment" (input)="newComment = $any($event.target).value" placeholder="Cuéntanos qué te pareció este modelo 3D..." class="review-textarea" rows="3"></textarea>      <button class="btn-submit-review" (click)="submitReview()">Enviar reseña</button>
+      <textarea [value]="newComment"
+                (input)="newComment = $any($event.target).value"
+                placeholder="Cuéntanos qué te pareció este modelo 3D..."
+                class="review-textarea"
+                rows="3"></textarea>
+      <button class="btn-submit-review" [disabled]="isSubmittingReview" (click)="submitReview()">
+        {{ isSubmittingReview ? 'Enviando...' : 'Enviar reseña' }}
+      </button>
     </div>
 
-    <!-- Lista de reseñas o mensaje vacío -->
     <div *ngIf="reviews.length > 0; else emptyReviewsList" class="reviews-list">
       <div class="review-card" *ngFor="let rev of reviews">
         <div class="review-header">
@@ -86,5 +92,21 @@
     </ng-template>
   </section>
 </main>
+
+<div class="modal-backdrop" *ngIf="reviewModal.visible" (click)="closeReviewModal()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-icon"
+         [class.success-icon]="reviewModal.type === 'success'"
+         [class.warning-icon]="reviewModal.type === 'warning'"
+         [class.error-icon]="reviewModal.type === 'error'">
+      <span *ngIf="reviewModal.type === 'success'">✓</span>
+      <span *ngIf="reviewModal.type === 'warning'">!</span>
+      <span *ngIf="reviewModal.type === 'error'">✕</span>
+    </div>
+    <h3>{{ reviewModal.title }}</h3>
+    <p class="modal-text">{{ reviewModal.message }}</p>
+    <button type="button" class="btn-modal-ok" (click)="closeReviewModal()">Aceptar</button>
+  </div>
+</div>
 
 <app-footer></app-footer>

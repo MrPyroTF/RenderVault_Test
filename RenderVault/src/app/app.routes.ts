@@ -7,9 +7,12 @@ import { LoginComponent } from './pages/login/login';
 import { RegisterComponent } from './pages/register/register';
 import { ForgotPasswordComponent } from './components/forgot-password/forgot-password';
 import { MyPurchasesComponent } from './components/my-purchases/my-purchases';
+import { PublicarModeloComponent } from './pages/publicar-modelo/publicar-modelo';
+import { ProductosComponent } from './pages/productos/productos';
 
 export const routes: Routes = [
   { path: '', component: Home },
+  { path: 'productos', component: ProductosComponent },
   { path: 'about-us', component: AboutUs },
   { path: 'product/:id', component: ProductDetail },
   { path: 'carrito', component: CartComponent },
@@ -17,5 +20,6 @@ export const routes: Routes = [
   { path: 'register', component: RegisterComponent },
   { path: 'forgot-password', component: ForgotPasswordComponent },
   { path: 'mis-compras', component: MyPurchasesComponent },
+  { path: 'publicar-modelo', component: PublicarModeloComponent },
   { path: '**', redirectTo: '' }
 ];

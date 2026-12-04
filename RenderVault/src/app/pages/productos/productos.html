@@ -1,0 +1,75 @@
+<app-product-navbar></app-product-navbar>
+
+<main class="productos-page">
+  <div class="toolbar-wrapper" *ngIf="!isLoading">
+    <div class="search-center">
+      <input type="text"
+             class="search-input"
+             placeholder="Buscar modelo por nombre..."
+             [(ngModel)]="searchQuery"
+             (ngModelChange)="onFiltersChange()" />
+    </div>
+
+    <div class="filters-right">
+      <select class="filter-select"
+              aria-label="Filtrar por tipo de descarga"
+              [(ngModel)]="selectedFormatFilter"
+              (ngModelChange)="onFiltersChange()">
+        <option value="ALL">Formato: Todos</option>
+        <option value="GLB">Descarga GLB</option>
+        <option value="FBX">Descarga FBX</option>
+        <option value="OBJ">Descarga OBJ</option>
+      </select>
+
+      <select class="filter-select"
+              aria-label="Filtrar por nombre de usuario"
+              [(ngModel)]="selectedSellerFilter"
+              (ngModelChange)="onFiltersChange()">
+        <option value="ALL">Usuario: Todos</option>
+        <option *ngFor="let seller of availableSellers" [value]="seller">
+          {{ seller }}
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <div class="estado-mensaje" *ngIf="isLoading">
+    <p>Cargando modelos desde la base de datos...</p>
+  </div>
+
+  <div class="estado-mensaje" *ngIf="!isLoading && paginatedProducts.length === 0">
+    <p>No hay modelos 3D que coincidan con el filtro actual.</p>
+  </div>
+
+  <section class="amazon-grid" *ngIf="!isLoading && paginatedProducts.length > 0">
+    <app-product-card *ngFor="let product of paginatedProducts"
+                      [product]="product">
+    </app-product-card>
+  </section>
+
+  <nav class="pagination-bar" *ngIf="!isLoading && filteredProducts.length > pageSize" aria-label="Paginación de modelos">
+    <button type="button"
+            class="page-btn"
+            [disabled]="currentPage === 1"
+            (click)="prevPage()">
+      Anterior
+    </button>
+
+    <button type="button"
+            class="page-number"
+            *ngFor="let page of pages"
+            [class.active]="page === currentPage"
+            (click)="goToPage(page)">
+      {{ page }}
+    </button>
+
+    <button type="button"
+            class="page-btn"
+            [disabled]="currentPage === totalPages"
+            (click)="nextPage()">
+      Siguiente
+    </button>
+  </nav>
+</main>
+
+<app-footer></app-footer>

@@ -1,4 +1,3 @@
-/* Estilos existentes intactos ... */
 .auth-container {
   background-color: #0b0f15;
   color: #f1f5f9;
@@ -7,12 +6,12 @@
   align-items: center;
   justify-content: center;
   padding: 40px 20px;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-family: 'Exo 2', sans-serif;
 }
 
 .auth-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   max-width: 1100px;
   width: 100%;
   gap: 40px;
@@ -23,23 +22,24 @@
   font-size: 2.2rem;
   font-weight: 800;
   color: #f1f5f9;
-  margin-bottom: 15px;
+  margin: 0 0 15px 0;
 }
 
 .auth-left p {
   color: #94a3b8;
   font-size: 1rem;
-  line-height: 1.5;
+  line-height: 1.55;
   margin-bottom: 30px;
 }
 
 .preview-box {
-  background-color: #161f2c;
-  border: 1px solid #30363d;
+  background: linear-gradient(155deg, #161f2c, #111823);
+  border: 1px solid rgba(212, 175, 55, 0.42);
   border-radius: 12px;
   padding: 20px;
   text-align: center;
   overflow: hidden;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 16px rgba(212, 175, 55, 0.1);
 }
 
 .model-preview {
@@ -52,29 +52,33 @@
 .preview-footer {
   display: flex;
   justify-content: space-between;
-  font-size: 0.8rem;
-  color: #64748b;
-  border-top: 1px solid #30363d;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: #94a3b8;
+  border-top: 1px solid rgba(212, 175, 55, 0.24);
   padding-top: 15px;
   margin-top: 10px;
 }
 
 .badge-blue {
   color: #38bdf8;
-  font-weight: bold;
+  font-weight: 700;
 }
 
 .auth-card {
-  background-color: #161f2c;
-  border: 1px solid #30363d;
-  border-radius: 12px;
+  background: linear-gradient(155deg, #161f2c, #111823);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  border-radius: 14px;
   padding: 35px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 18px rgba(212, 175, 55, 0.12);
 }
 
   .auth-card h3 {
     font-size: 1.5rem;
     font-weight: 700;
-    margin-bottom: 5px;
+    margin: 0 0 5px 0;
     color: #f1f5f9;
   }
 
@@ -99,31 +103,42 @@
 .label-row {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
-.forgot-link, .auth-footer-text a {
+.forgot-link,
+.auth-footer-text a {
   color: #38bdf8;
   text-decoration: none;
   font-size: 0.85rem;
+  font-weight: 600;
 }
 
-  .forgot-link:hover, .auth-footer-text a:hover {
+  .forgot-link:hover,
+  .auth-footer-text a:hover {
+    color: #e5c158;
     text-decoration: underline;
   }
 
-input[type="email"], input[type="password"], input[type="text"] {
+input[type="email"],
+input[type="password"],
+input[type="text"] {
   width: 100%;
   background-color: #0b0f15;
-  border: 1px solid #30363d;
-  border-radius: 6px;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  border-radius: 8px;
   padding: 12px;
   color: #f1f5f9;
   font-size: 0.95rem;
+  font-family: 'Exo 2', sans-serif;
   box-sizing: border-box;
+  transition: border-color 0.2s ease;
 }
 
 input:focus {
-  border-color: #38bdf8;
+  border-color: #d4af37;
   outline: none;
 }
 
@@ -138,19 +153,21 @@ input:focus {
 
 .btn-primary {
   width: 100%;
-  background-color: #2563eb;
-  color: #fff;
-  border: none;
+  background-color: #38bdf8;
+  color: #0b0f15;
+  border: 1px solid rgba(212, 175, 55, 0.45);
   padding: 12px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-weight: 700;
   font-size: 1rem;
+  font-family: 'Exo 2', sans-serif;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
   .btn-primary:hover {
-    background-color: #1d4ed8;
+    opacity: 0.94;
+    transform: translateY(-1px);
   }
 
 .auth-footer-text {
@@ -160,31 +177,45 @@ input:focus {
   color: #94a3b8;
 }
 
-@media(max-width: 768px) {
+@media (max-width: 768px) {
+  .auth-container {
+    padding: 24px 14px;
+  }
+
   .auth-grid {
     grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .auth-left h2 {
+    font-size: 1.75rem;
+  }
+
+  .auth-card {
+    padding: 24px 18px;
   }
 }
 
 .error-alert {
-  background-color: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background-color: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.38);
   color: #fca5a5;
   padding: 10px 14px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 0.85rem;
   margin-bottom: 20px;
   text-align: center;
 }
 
-/* ESTILOS PARA EL MODAL DE RECUPERACIÓN */
+/* Modal de recuperación */
 .modal-overlay {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(11, 15, 21, 0.85);
+  background-color: rgba(5, 8, 13, 0.85);
+  backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -194,19 +225,21 @@ input:focus {
 
 .modal-card {
   background-color: #161f2c;
-  border: 1px solid #30363d;
-  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.48);
+  border-radius: 14px;
   padding: 30px;
   width: 100%;
   max-width: 440px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65), 0 0 18px rgba(212, 175, 55, 0.12);
 }
 
 .modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.22);
 }
 
   .modal-header h3 {
@@ -225,7 +258,7 @@ input:focus {
 }
 
   .modal-close:hover {
-    color: #f1f5f9;
+    color: #e5c158;
   }
 
 .modal-subtitle {
@@ -238,45 +271,50 @@ input:focus {
   display: flex;
   gap: 10px;
   margin-top: 20px;
+  flex-wrap: wrap;
 }
 
   .modal-actions .btn-secondary {
     flex: 1;
+    min-width: 120px;
     background-color: #1f242d;
     color: #f1f5f9;
-    border: 1px solid #30363d;
+    border: 1px solid rgba(212, 175, 55, 0.32);
     padding: 10px;
-    border-radius: 6px;
+    border-radius: 8px;
     font-weight: 600;
+    font-family: 'Exo 2', sans-serif;
     cursor: pointer;
     text-align: center;
   }
 
     .modal-actions .btn-secondary:hover {
-      background-color: #30363d;
+      background-color: #28303d;
+      border-color: #d4af37;
     }
 
   .modal-actions .btn-primary {
     flex: 1;
+    min-width: 120px;
   }
 
 .modal-alert {
   padding: 10px 14px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 0.85rem;
   margin-bottom: 15px;
   text-align: center;
 }
 
   .modal-alert.error {
-    background-color: rgba(239, 68, 68, 0.1);
-    border: 1px solid rgba(239, 68, 68, 0.3);
+    background-color: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.38);
     color: #fca5a5;
   }
 
   .modal-alert.success {
-    background-color: rgba(34, 197, 94, 0.1);
-    border: 1px solid rgba(34, 197, 94, 0.3);
+    background-color: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.38);
     color: #86efac;
   }
 

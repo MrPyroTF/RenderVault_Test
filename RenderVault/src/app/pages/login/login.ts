@@ -27,7 +27,11 @@ export class LoginComponent {
   isForgotError = false;
   isSendingEmail = false;
 
-  private readonly apiUrl = 'http://localhost:5299/api/Usuario';
+  private readonly apiBase = 'https://rendervault-api-d6gxb8cnewbkdghx.westus3-01.azurewebsites.net/api';
+  private readonly apiUrl = `${this.apiBase}/Usuario`;
+  private readonly adminLoginUrl = `${this.apiBase}/Administrador/login`;
+  private readonly crudIndexUrl =
+    'https://rendervault-api-d6gxb8cnewbkdghx.westus3-01.azurewebsites.net/index.html';
 
   constructor(
     private http: HttpClient,
@@ -44,9 +48,48 @@ export class LoginComponent {
       return;
     }
 
-    const payload = {
-      correo: this.email.trim(),
+    const correoIngresado = this.email.trim();
+    const adminPayload = {
+      correo: correoIngresado,
       contrasena: this.password
+    };
+
+    // 1. Validar primero si es administrador
+    this.http.post<any>(this.adminLoginUrl, adminPayload).subscribe({
+      next: (adminRes) => {
+        if (adminRes?.isSuccess) {
+          const adminData = adminRes.usuario ?? adminRes;
+          const sessionPayload = {
+            ...adminData,
+            isAdmin: true
+          };
+
+          localStorage.setItem('rendervault_admin_session', JSON.stringify(sessionPayload));
+
+          const encodedSession = encodeURIComponent(JSON.stringify(sessionPayload));
+          window.location.href = `${this.crudIndexUrl}#session=${encodedSession}`;
+          return;
+        }
+
+        // Si no devolvió isSuccess, intentar como usuario normal
+        this.loginUsuarioNormal(correoIngresado, this.password);
+      },
+      error: (adminErr) => {
+        // Si no es admin (401) o no aplica, intentar login normal de usuario
+        if (adminErr?.status === 401) {
+          this.loginUsuarioNormal(correoIngresado, this.password);
+          return;
+        }
+
+        this.loginUsuarioNormal(correoIngresado, this.password, adminErr);
+      }
+    });
+  }
+
+  private loginUsuarioNormal(correo: string, contrasena: string, adminError?: any) {
+    const payload = {
+      correo,
+      contrasena
     };
 
     this.http.post<any>(`${this.apiUrl}/login`, payload).subscribe({
@@ -71,7 +114,7 @@ export class LoginComponent {
           const detalle =
             typeof err.error === 'string'
               ? err.error
-              : err.error?.mensaje || err.error?.title || err.message || '';
+              : err.error?.mensaje || err.error?.title || err.message || adminError?.message || '';
           this.errorMessage = `Error ${err.status || 'de red'}: ${detalle || 'Revisa la consola del backend.'}`;
         }
         this.cdr.detectChanges();
@@ -122,7 +165,16 @@ export class LoginComponent {
         this.cdr.detectChanges();
 
         const resetToken = 'TOKEN-' + Math.random().toString(36).substring(2) + Date.now().toString(36);
-        const resetLink = `http://localhost:4200/forgot-password?token=${resetToken}`;
+        const resetLink = `${window.location.origin}/forgot-password?token=${resetToken}`;
+
+        const pendingResets = JSON.parse(localStorage.getItem('rendervault_reset_tokens') || '{}');
+        pendingResets[resetToken] = {
+          email: emailBuscado,
+          usuario: foundUser,
+          createdAt: Date.now()
+        };
+        localStorage.setItem('rendervault_reset_tokens', JSON.stringify(pendingResets));
+
         const templateParams = {
           email: emailBuscado,
           username: foundUser.nombreUsuario || foundUser.username || 'Usuario',

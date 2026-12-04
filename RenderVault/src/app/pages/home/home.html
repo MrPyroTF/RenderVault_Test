@@ -10,11 +10,19 @@
     <div class="section-header">
     </div>
 
-    <div class="products-grid">
+    <div *ngIf="isLoading" class="loading-state">
+      <p>Cargando modelos 3D...</p>
+    </div>
+
+    <div *ngIf="!isLoading && featuredProducts.length > 0" class="products-grid">
       <app-product-card *ngFor="let item of featuredProducts"
                         [product]="item"
                         (onAddToCart)="addToCart(item)">
       </app-product-card>
+    </div>
+
+    <div *ngIf="!isLoading && featuredProducts.length === 0" class="empty-state">
+      <p>No hay modelos disponibles en este momento.</p>
     </div>
   </section>
 </main>

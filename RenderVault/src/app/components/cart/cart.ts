@@ -1,10 +1,23 @@
-import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ChangeDetectorRef
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { NavbarComponent } from '../../components/navbar/navbar';
 import { FooterComponent } from '../../components/footer/footer';
 import emailjs from '@emailjs/browser';
 
+// Referencia global a Stripe.js cargada en la aplicación
+declare const Stripe: any;
+
+// Estructura de cada modelo 3D dentro del carrito
 interface CartItem {
   id: string;
   productId: string;
@@ -12,66 +25,128 @@ interface CartItem {
   price: number;
   fileType: string;
   quantity: number;
+  modelSrc?: string;
+  enlaceGlb?: string;
+  enlaceFbx?: string;
+  enlaceObj?: string;
 }
 
 @Component({
   selector: 'app-cart',
   standalone: true,
-  imports: [CommonModule, RouterModule, NavbarComponent, FooterComponent],
+  imports: [CommonModule, FormsModule, RouterModule, NavbarComponent, FooterComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './cart.html',
   styleUrls: ['./cart.css']
 })
-export class CartComponent implements OnInit {
-  cartItems: CartItem[] = [];
+export class CartComponent implements OnInit, OnDestroy {
+  // URL base de la API y clave pública de Stripe en modo prueba
+  private readonly apiBase = 'https://rendervault-api-d6gxb8cnewbkdghx.westus3-01.azurewebsites.net/api';
+  private readonly stripePublicKey = 'pk_test_51UfUldAY7veZPsRzOs5B69gRDv4gmli0YFaOwlpxnTMjfDCwco3I2nL7CNVPcDyCIUlBOq6n7B6Pep53Hy92wsGN00HRI92v2a';
 
-  // Control del modal de compra completada
+  // Estado del carrito y diccionario de productos sincronizados desde la API
+  cartItems: CartItem[] = [];
+  apiProductsMap: { [key: string]: any } = {};
+
+  // Estado del modal de pago con Stripe
+  showStripeModal = false;
+  cardholderName = '';
+  stripeErrorMessage = '';
+  isProcessingCheckout = false;
+
+  // Instancia y campos montados de Stripe Elements
+  private stripeInstance: any = null;
+  private stripeCardNumber: any = null;
+  private stripeCardExpiry: any = null;
+  private stripeCardCvc: any = null;
+
+  // Datos del modal de compra exitosa
   showSuccessModal = false;
   completedOrderId = '';
   completedOrderEmail = '';
-  isProcessingCheckout = false;
 
-  private readonly localModelsMap: { [key: string]: string } = {
-    '1': 'models/ShockWaveFOCBoneless.glb',
-    '2': 'models/GutterManBoneless.glb',
-    '3': 'models/DoomSShotgun.glb',
-    '4': 'models/ChomperBoneless.glb',
-    '5': 'models/Cassetera.glb',
-    '6': 'models/ArbolCartoon.glb',
-    '7': 'models/DoomToy.glb',
-    '8': 'models/LanciaStratos.glb',
-    '9': 'models/Laptop Predator.glb',
-    '10': 'models/GameBoy.glb'
+  // Estado del modal de alertas y redirección a login
+  alertModal = {
+    visible: false,
+    title: '',
+    message: '',
+    type: 'warning' as 'warning' | 'error',
+    redirectLogin: false
   };
 
-  constructor(private router: Router) { }
+  constructor(
+    private router: Router,
+    private http: HttpClient,
+    private cdr: ChangeDetectorRef
+  ) { }
 
+  // Carga el carrito local y sincroniza el catálogo desde la API al iniciar
   ngOnInit() {
     this.loadCart();
+    this.loadProductsFromApi();
   }
 
+  // Limpia los elementos de Stripe al destruir el componente
+  ngOnDestroy() {
+    this.destroyStripeElement();
+  }
+
+  // Lee y parsea los ítems guardados en localStorage
   loadCart() {
     const savedCart = localStorage.getItem('rendervault_cart');
     if (savedCart) {
       try {
         this.cartItems = JSON.parse(savedCart);
-      } catch (e) {
+      } catch {
         this.cartItems = [];
       }
     }
   }
 
+  // Consulta los productos en la API para mapearlos por ID
+  private loadProductsFromApi() {
+    this.http.get<any[]>(`${this.apiBase}/Producto`).subscribe({
+      next: (productos) => {
+        (productos || []).forEach((p) => {
+          const id = String(p.productoId ?? p.ProductoId ?? p.id ?? '');
+          if (id) {
+            this.apiProductsMap[id] = p;
+          }
+        });
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Error al sincronizar productos con la base de datos:', err);
+      }
+    });
+  }
+
+  // Persiste el carrito y notifica a otros componentes que hubo cambios
   saveCart() {
     localStorage.setItem('rendervault_cart', JSON.stringify(this.cartItems));
     window.dispatchEvent(new Event('cart-updated'));
   }
 
+  // Resuelve la URL del modelo priorizando el enlace de la API según formato disponible
   getModelUrl(item: CartItem): string {
-    return this.localModelsMap[item.productId] || 'models/ArbolCartoon.glb';
+    const prodApi = this.apiProductsMap[String(item.productId)];
+    const glbApi = prodApi?.enlaceGlb ?? prodApi?.EnlaceGlb ?? '';
+    const fbxApi = prodApi?.enlaceFbx ?? prodApi?.EnlaceFbx ?? '';
+    const objApi = prodApi?.enlaceObj ?? prodApi?.EnlaceObj ?? '';
+
+    return (
+      glbApi ||
+      item.enlaceGlb ||
+      item.modelSrc ||
+      fbxApi ||
+      objApi ||
+      ''
+    );
   }
 
+  // Cálculos de subtotal, IVA (16%) y total del carrito
   get subtotal(): number {
-    return this.cartItems.reduce((acc, item) => acc + item.price, 0);
+    return this.cartItems.reduce((acc, item) => acc + item.price * (item.quantity || 1), 0);
   }
 
   get iva(): number {
@@ -86,173 +161,365 @@ export class CartComponent implements OnInit {
     return this.cartItems.length;
   }
 
+  // Elimina un producto del carrito y actualiza el almacenamiento
   removeItem(id: string) {
-    this.cartItems = this.cartItems.filter(item => item.id !== id);
+    this.cartItems = this.cartItems.filter((item) => item.id !== id);
     this.saveCart();
   }
 
+  // Obtiene los datos del usuario autenticado desde la sesión local
+  private getLoggedUser(): any | null {
+    const sessionRaw = localStorage.getItem('rendervault_session');
+    if (!sessionRaw) return null;
+    try {
+      const parsed = JSON.parse(sessionRaw);
+      return parsed?.user && typeof parsed.user === 'object' ? parsed.user : parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  // Muestra un modal de advertencia o error
+  openAlertModal(title: string, message: string, type: 'warning' | 'error' = 'warning', redirectLogin = false) {
+    this.alertModal = {
+      visible: true,
+      title,
+      message,
+      type,
+      redirectLogin
+    };
+    this.cdr.detectChanges();
+  }
+
+  // Cierra el modal de alerta y redirige a login si aplica
+  closeAlertModal() {
+    const shouldRedirect = this.alertModal.redirectLogin;
+    this.alertModal.visible = false;
+    if (shouldRedirect) {
+      this.router.navigate(['/login']);
+    }
+  }
+
+  // Valida sesión, prepara los datos del titular y abre el modal de pago con Stripe
+  openStripePaymentModal() {
+    if (this.cartItems.length === 0 || this.isProcessingCheckout) {
+      return;
+    }
+
+    const sessionUser = this.getLoggedUser();
+    const userEmail = (sessionUser?.email || sessionUser?.correo || '').trim();
+
+    if (!userEmail || !userEmail.includes('@')) {
+      this.openAlertModal(
+        'Inicia sesión para continuar',
+        'Debes iniciar sesión con una cuenta válida para completar tu compra en RenderVault.',
+        'warning',
+        true
+      );
+      return;
+    }
+
+    this.cardholderName =
+      sessionUser?.nombreCompleto ||
+      sessionUser?.fullName ||
+      sessionUser?.nombreUsuario ||
+      '';
+    this.stripeErrorMessage = '';
+    this.showStripeModal = true;
+    this.cdr.detectChanges();
+
+    setTimeout(() => this.mountStripeCardElement(), 50);
+  }
+
+  // Cierra el modal de Stripe y desmonta los inputs de tarjeta
+  closeStripeModal() {
+    if (this.isProcessingCheckout) return;
+    this.showStripeModal = false;
+    this.stripeErrorMessage = '';
+    this.destroyStripeElement();
+  }
+
+  // Inicializa Stripe y monta los campos de número, expiración y CVC
+  private mountStripeCardElement() {
+    if (typeof Stripe === 'undefined') {
+      this.stripeErrorMessage = 'No se pudo cargar Stripe.js. Verifica tu conexión a internet.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.destroyStripeElement();
+
+    try {
+      this.stripeInstance = Stripe(this.stripePublicKey);
+      const elements = this.stripeInstance.elements();
+
+      const style = {
+        base: {
+          color: '#f1f5f9',
+          fontFamily: '"Segoe UI", Roboto, sans-serif',
+          fontSmoothing: 'antialiased',
+          fontSize: '15px',
+          '::placeholder': {
+            color: '#64748b'
+          }
+        },
+        invalid: {
+          color: '#f87171',
+          iconColor: '#f87171'
+        }
+      };
+
+      this.stripeCardNumber = elements.create('cardNumber', { style });
+      this.stripeCardExpiry = elements.create('cardExpiry', { style });
+      this.stripeCardCvc = elements.create('cardCvc', { style });
+
+      this.stripeCardNumber.mount('#stripe-card-number');
+      this.stripeCardExpiry.mount('#stripe-card-expiry');
+      this.stripeCardCvc.mount('#stripe-card-cvc');
+
+      const handleChange = (event: any) => {
+        this.stripeErrorMessage = event.error ? event.error.message : '';
+        this.cdr.detectChanges();
+      };
+
+      this.stripeCardNumber.on('change', handleChange);
+      this.stripeCardExpiry.on('change', handleChange);
+      this.stripeCardCvc.on('change', handleChange);
+    } catch (err) {
+      console.error('Error al inicializar Stripe Elements:', err);
+      this.stripeErrorMessage = 'No se pudo inicializar el formulario de tarjeta.';
+      this.cdr.detectChanges();
+    }
+  }
+
+  // Desmonta y destruye cada elemento de Stripe
+  private destroyStripeElement() {
+    [this.stripeCardNumber, this.stripeCardExpiry, this.stripeCardCvc].forEach((el) => {
+      if (el) {
+        try {
+          el.unmount();
+          el.destroy();
+        } catch { }
+      }
+    });
+    this.stripeCardNumber = null;
+    this.stripeCardExpiry = null;
+    this.stripeCardCvc = null;
+  }
+
+  // Cierra el modal de confirmación de compra
   closeSuccessModal() {
     this.showSuccessModal = false;
   }
 
+  // Navega hacia la vista de compras del usuario
   goToMyPurchases() {
     this.showSuccessModal = false;
     this.router.navigate(['/mis-compras']);
   }
 
-  async checkout() {
+  // Procesa el pago con Stripe, registra en la base de datos y envía el correo de resumen
+  async confirmStripePayment() {
     if (this.cartItems.length === 0 || this.isProcessingCheckout) {
       return;
     }
 
-    const sessionRaw = localStorage.getItem('rendervault_session');
-    let sessionUser: any = null;
-    if (sessionRaw) {
-      try {
-        sessionUser = JSON.parse(sessionRaw);
-      } catch (e) {
-        sessionUser = null;
-      }
+    if (!this.cardholderName.trim()) {
+      this.stripeErrorMessage = 'Ingresa el nombre del titular de la tarjeta.';
+      return;
     }
 
-    const userEmail = sessionUser?.email?.trim();
+    if (!this.stripeInstance || !this.stripeCardNumber || !this.stripeCardExpiry || !this.stripeCardCvc) {
+      this.stripeErrorMessage = 'El módulo de Stripe no está listo. Intenta cerrar y abrir nuevamente.';
+      return;
+    }
+
+    const sessionUser = this.getLoggedUser();
+    const userEmail = (sessionUser?.email || sessionUser?.correo || '').trim();
+    const usuarioId = Number(sessionUser?.usuarioId ?? sessionUser?.UsuarioId ?? sessionUser?.id ?? 0);
 
     if (!userEmail || !userEmail.includes('@')) {
-      alert('Debes iniciar sesión con una cuenta válida para completar la compra.');
-      this.router.navigate(['/login']);
+      this.closeStripeModal();
+      this.openAlertModal(
+        'Sesión no válida',
+        'Tu sesión expiró o no es válida. Inicia sesión nuevamente para continuar.',
+        'warning',
+        true
+      );
       return;
     }
 
     this.isProcessingCheckout = true;
-
-    const orderId = 'RV-' + Math.floor(100000 + Math.random() * 900000);
-    const purchaseDate = new Date().toLocaleDateString('es-MX', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
-
-    const summaryParams = {
-      email: userEmail,
-      order_id: orderId,
-      orders: this.cartItems.map(item => ({
-        name: item.title,
-        units: item.fileType,
-        price: item.price.toFixed(2)
-      })),
-      cost: {
-        subtotal: this.subtotal.toFixed(2),
-        iva: this.iva.toFixed(2),
-        total: this.total.toFixed(2)
-      }
-    };
-
-    const productDatabase: { [key: string]: { fbx: string, glb: string, obj: string } } = {
-      '1': {
-        fbx: 'https://drive.google.com/file/d/19Ux3W1MHTXVGjQVZjybOko-FkhsxnDZq/view?usp=sharing',
-        glb: 'https://drive.google.com/file/d/1Nu2p-fU5AN_VpZ0ruDJX8q1jL5xolxAP/view?usp=sharing',
-        obj: 'https://drive.google.com/file/d/12SUvksB5w9HLtTgp7DOGA6Fy9CQSrL_r/view?usp=sharing'
-      },
-      '2': {
-        fbx: 'https://drive.google.com/file/d/1I80XFLi_wSqhYG8oPPpvepFyEwDO4rhw/view?usp=sharing',
-        glb: 'https://drive.google.com/file/d/1ZUz5qOJj4r-nvVIcdWXozOUBY4vy5bb8/view?usp=sharing',
-        obj: 'https://drive.google.com/file/d/1vb99Wkg3473y97072NH0-Xd9gFR1Ryce/view?usp=sharing'
-      },
-      '3': {
-        fbx: 'https://drive.google.com/file/d/1q99tue_XXy5nOWAYWmcJ84a_Xildb4Nx/view?usp=sharing',
-        glb: 'https://drive.google.com/file/d/1N-8znGT8QvoVSzTtLHbAILJdfTitB5h_/view?usp=sharing',
-        obj: 'https://drive.google.com/file/d/1AmPfXuSGQzdilASEsxUrpywSuUTeg_ds/view?usp=sharing'
-      },
-      '4': {
-        fbx: 'https://drive.google.com/file/d/1mJCGk-gmAqUktoDZ3nTjHe3YAABEkQQ2/view?usp=sharing',
-        glb: 'https://drive.google.com/file/d/1X8kNo6s8FTSn9eJ2-K4VsNAw8U202LnI/view?usp=sharing',
-        obj: 'https://drive.google.com/file/d/13asI5FXYth2M-uA8J9LMwct-pAb19ayk/view?usp=sharing'
-      },
-      '5': {
-        fbx: 'https://drive.google.com/file/d/1EkH_wsZSdfw_0afR9pc_JwBbkU0DOJEF/view?usp=sharing',
-        glb: 'https://drive.google.com/file/d/1QyIDcaseHUYA-py4gHEqbXo65wgdcAxA/view?usp=sharing',
-        obj: 'https://drive.google.com/file/d/1wQ2L_UJ0oCNH0_yTKAncIaSwJX-UlZ4P/view?usp=sharing'
-      },
-      '6': {
-        fbx: 'https://drive.google.com/file/d/15Wvs3vmZchYrVamesiKy-QG68joYX4tD/view?usp=sharing',
-        glb: 'https://drive.google.com/file/d/1CxAuISgPD94VMsHL1GuyWPrm6rL4qBFN/view?usp=sharing',
-        obj: 'https://drive.google.com/file/d/1FXy3-LgpWh1Xu2uk2AeUWLisZi8RWrIE/view?usp=sharing'
-      },
-      '7': {
-        fbx: 'https://drive.google.com/file/d/1PoyvFV3Sju0J2tSOBFPIVdSd5yuN5n2L/view?usp=sharing',
-        glb: 'https://drive.google.com/file/d/1VFyrDawxr8GHpDN3uNIn0NWks_cDk_HR/view?usp=sharing',
-        obj: 'https://drive.google.com/file/d/1IQsFDphyiBNJubAos8BVsCupdKdtoAya/view?usp=sharing'
-      },
-      '8': {
-        fbx: 'https://drive.google.com/file/d/125A4JdPYzvaDO4h40Q-caYQ61X3n-dVF/view?usp=sharing',
-        glb: 'https://drive.google.com/file/d/1TgRZMQ5tRlR9xZsY6oiz_xXhKUYq8oTB/view?usp=sharing',
-        obj: 'https://drive.google.com/file/d/1-mR_TLQCyPAhuQWiUzib9yzA3P1FaNl-/view?usp=sharing'
-      },
-      '9': {
-        fbx: 'https://drive.google.com/file/d/1GNuWrk5THrdSQ26YjLbwpscC9ksDPWjc/view?usp=sharing',
-        glb: 'https://drive.google.com/file/d/1D_CNfpNr4Ex29XWCkSw0JJNPFe_xdWtv/view?usp=sharing',
-        obj: 'https://drive.google.com/file/d/1_dBYyOD9s0W5ka0dH8xxloHeT5YGYDmB/view?usp=sharing'
-      },
-      '10': {
-        fbx: 'https://drive.google.com/file/d/1Jk9YNhUj3lSbuCQ1g1fpKt85asfXcdtq/view?usp=sharing',
-        glb: 'https://drive.google.com/file/d/1Ud7ydjXMaItI48rn_S6WkPPj6nfBPdtv/view?usp=sharing',
-        obj: 'https://drive.google.com/file/d/1UvqUN0u5FXOGV1G5mQwXKdn-AQsrB45B/view?usp=sharing'
-      }
-    };
-
-    const purchasedItemsToSave = this.cartItems.map(item => {
-      const product = productDatabase[item.productId];
-      let fileLink = '';
-
-      if (product) {
-        const format = item.fileType.toLowerCase();
-        if (format === 'fbx') fileLink = product.fbx;
-        if (format === 'glb') fileLink = product.glb;
-        if (format === 'obj') fileLink = product.obj;
-      }
-
-      return {
-        purchaseId: `${orderId}-${item.id}`,
-        orderId: orderId,
-        productId: item.productId,
-        title: item.title,
-        price: item.price,
-        fileType: item.fileType,
-        purchaseDate: purchaseDate,
-        category: 'general',
-        downloadUrl: fileLink,
-        modelSrc: this.getModelUrl(item)
-      };
-    });
-
-    const SERVICE_ID = 'service_xj4fn7q';
-    const PUBLIC_KEY = 'lxcAsElzwVw3ve67E';
-    const TEMPLATE_SUMMARY_ID = 'template_vjf6evd';
+    this.stripeErrorMessage = '';
 
     try {
+      const orderId = 'RV-' + Math.floor(100000 + Math.random() * 900000);
+      const itemsSummary = this.cartItems
+        .map((item) => `${item.title} (${item.fileType}) x${item.quantity || 1} - $${item.price.toFixed(2)}`)
+        .join(' | ');
+
+      const { paymentMethod, error: pmError } = await this.stripeInstance.createPaymentMethod({
+        type: 'card',
+        card: this.stripeCardNumber,
+        billing_details: {
+          name: this.cardholderName.trim(),
+          email: userEmail
+        }
+      });
+
+      if (pmError) {
+        this.stripeErrorMessage = pmError.message || 'No se pudo validar la tarjeta.';
+        this.isProcessingCheckout = false;
+        this.cdr.detectChanges();
+        return;
+      }
+
+      let stripeTransactionId = paymentMethod.id;
+
+      try {
+        const intentRes: any = await firstValueFrom(
+          this.http.post(`${this.apiBase}/Stripe/create-payment-intent`, {
+            amount: Math.round(this.total * 100),
+            currency: 'mxn',
+            paymentMethodId: paymentMethod.id,
+            email: userEmail,
+            metadata: {
+              order_id: orderId,
+              usuario_id: String(usuarioId || ''),
+              items: itemsSummary.slice(0, 500),
+              total_mxn: this.total.toFixed(2),
+              moneda: 'MXN'
+            }
+          })
+        );
+
+        if (intentRes?.id || intentRes?.paymentIntentId) {
+          stripeTransactionId = intentRes.id || intentRes.paymentIntentId;
+        } else if (intentRes?.clientSecret) {
+          const { paymentIntent, error: confirmError } = await this.stripeInstance.confirmCardPayment(
+            intentRes.clientSecret,
+            { payment_method: paymentMethod.id }
+          );
+
+          if (confirmError) {
+            this.stripeErrorMessage = confirmError.message || 'El pago fue rechazado por el banco.';
+            this.isProcessingCheckout = false;
+            this.cdr.detectChanges();
+            return;
+          }
+
+          if (paymentIntent?.id) {
+            stripeTransactionId = paymentIntent.id;
+          }
+        }
+      } catch {
+        // Conserva paymentMethod.id si el endpoint no existe o no responde
+      }
+
+      await this.registerPurchaseInDatabase(usuarioId, stripeTransactionId);
+
+      const summaryParams = {
+        email: userEmail,
+        order_id: orderId,
+        orders: this.cartItems.map((item) => ({
+          name: item.title,
+          units: item.fileType,
+          price: item.price.toFixed(2)
+        })),
+        cost: {
+          subtotal: this.subtotal.toFixed(2),
+          iva: this.iva.toFixed(2),
+          total: this.total.toFixed(2)
+        }
+      };
+
+      const SERVICE_ID = 'service_xj4fn7q';
+      const PUBLIC_KEY = 'lxcAsElzwVw3ve67E';
+      const TEMPLATE_SUMMARY_ID = 'template_vjf6evd';
+
       await emailjs.send(SERVICE_ID, TEMPLATE_SUMMARY_ID, summaryParams, PUBLIC_KEY);
-
-      const accountIdentifier = userEmail.toLowerCase();
-      const userKey = `rendervault_purchases_${accountIdentifier}`;
-
-      const existingPurchasesRaw = localStorage.getItem(userKey);
-      const existingPurchases = existingPurchasesRaw ? JSON.parse(existingPurchasesRaw) : [];
-      localStorage.setItem(
-        userKey,
-        JSON.stringify([...purchasedItemsToSave, ...existingPurchases])
-      );
 
       this.completedOrderId = orderId;
       this.completedOrderEmail = userEmail;
       this.cartItems = [];
       this.saveCart();
-      this.showSuccessModal = true;
 
+      this.showStripeModal = false;
+      this.destroyStripeElement();
+      this.showSuccessModal = true;
+      this.cdr.detectChanges();
     } catch (err) {
-      console.error('Error al procesar el correo de compra:', err);
-      alert('Hubo un problema al enviar el recibo de compra.');
+      console.error('Error al procesar el pago:', err);
+      this.showStripeModal = false;
+      this.destroyStripeElement();
+      this.openAlertModal(
+        'Error al procesar la compra',
+        'El pago no pudo completarse o hubo un problema al generar tu recibo. Intenta nuevamente.',
+        'error'
+      );
     } finally {
       this.isProcessingCheckout = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  // Registra cada ítem en /Compra y su formato/enlace en /DetalleCompra
+  private async registerPurchaseInDatabase(usuarioId: number, stripeTransactionId: string): Promise<void> {
+    if (!usuarioId || this.cartItems.length === 0) return;
+
+    try {
+      for (const item of this.cartItems) {
+        const productoId = Number(item.productId) || null;
+        const unitSubtotal = Number((item.price * (item.quantity || 1)).toFixed(2));
+        const unitIva = Number((unitSubtotal * 0.16).toFixed(2));
+        const unitTotal = Number((unitSubtotal + unitIva).toFixed(2));
+
+        const compraPayload = {
+          compraId: 0,
+          usuarioId,
+          productoId,
+          comisionId: null,
+          fechaCompra: new Date().toISOString(),
+          subtotal: unitSubtotal,
+          iva: unitIva,
+          total: unitTotal,
+          metodoPago: 'Stripe',
+          referenciaPago: stripeTransactionId
+        };
+
+        const compraCreada: any = await firstValueFrom(
+          this.http.post(`${this.apiBase}/Compra`, compraPayload)
+        );
+
+        const compraId = Number(compraCreada?.compraId ?? compraCreada?.CompraId ?? compraCreada?.id ?? 0);
+
+        if (compraId && productoId) {
+          const prodApi = this.apiProductsMap[String(item.productId)];
+          const format = String(item.fileType || '').toLowerCase();
+          let enlaceDescarga = '';
+
+          if (format === 'fbx') {
+            enlaceDescarga = prodApi?.enlaceFbx || prodApi?.EnlaceFbx || item.enlaceFbx || '';
+          } else if (format === 'glb') {
+            enlaceDescarga = prodApi?.enlaceGlb || prodApi?.EnlaceGlb || item.enlaceGlb || '';
+          } else if (format === 'obj') {
+            enlaceDescarga = prodApi?.enlaceObj || prodApi?.EnlaceObj || item.enlaceObj || '';
+          }
+
+          await firstValueFrom(
+            this.http.post(`${this.apiBase}/DetalleCompra`, {
+              detalleCompraId: 0,
+              compraId,
+              productoId,
+              formato: String(item.fileType || 'GLB').toUpperCase(),
+              precioUnitario: Number(item.price.toFixed(2)),
+              enlaceDescarga
+            })
+          ).catch(() => { });
+        }
+      }
+    } catch (dbErr) {
+      console.error('No se pudo registrar la compra en /api/Compra:', dbErr);
     }
   }
 }

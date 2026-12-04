@@ -1,7 +1,6 @@
-/* Aplicación del fondo global con textura geométrica para todo el body */
 ::ng-deep body {
   background-color: #0b0f15;
-  background-image: linear-gradient(to bottom, rgba(11, 15, 21, 0.75), rgba(11, 15, 21, 0.95)), url('/images/3DModel_Background.jpg');
+  background-image: linear-gradient(to bottom, rgba(11, 15, 21, 0.78), rgba(11, 15, 21, 0.96)), url('/images/3DModel_Background.jpg');
   background-size: cover;
   background-position: center top;
   background-attachment: fixed;
@@ -9,24 +8,26 @@
   margin: 0;
   min-height: 100vh;
   color: #f1f5f9;
+  font-family: 'Exo 2', sans-serif;
+  overflow-x: hidden;
 }
 
 .about-container {
   min-height: 100vh;
   width: 100%;
   box-sizing: border-box;
+  font-family: 'Exo 2', sans-serif;
 }
 
-/* Encabezado Principal (Hero) más claro con Header_Background.jpg y degradado suave */
 .about-hero {
   background-color: #161f2c;
-  background-image: linear-gradient(to bottom, rgba(25, 35, 50, 0.75), rgba(11, 15, 21, 0.95)), url('/images/Header_Background.jpg');
+  background-image: linear-gradient(to bottom, rgba(25, 35, 50, 0.78), rgba(11, 15, 21, 0.96)), url('/images/Header_Background.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
   padding: 4.5rem 1.5rem 3.5rem 1.5rem;
   text-align: center;
-  border-bottom: none;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.34);
 }
 
 .about-content {
@@ -37,12 +38,12 @@
 .badge-tag {
   display: inline-block;
   background: #1f242d;
-  color: #f1f5f9;
+  color: #e5c158;
   padding: 0.4rem 1rem;
   border-radius: 6px;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.875rem;
-  border: 1px solid #30363d;
+  border: 1px solid rgba(212, 175, 55, 0.45);
 }
 
 .about-title {
@@ -51,7 +52,7 @@
   line-height: 1.2;
   margin: 1.5rem 0 1rem 0;
   color: #38bdf8;
-  text-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+  text-shadow: 0 0 20px rgba(56, 189, 248, 0.38);
   letter-spacing: 0.02em;
 }
 
@@ -63,7 +64,6 @@
   line-height: 1.8;
 }
 
-/* Sección de Presentación */
 .about-section {
   max-width: 1000px;
   margin: 0 auto;
@@ -73,10 +73,12 @@
 .about-text {
   max-width: 800px;
   margin: 0 auto;
+  padding-left: 1.25rem;
+  border-left: 2px solid rgba(212, 175, 55, 0.42);
 }
 
 .section-subtitle {
-  color: #38bdf8;
+  color: #e5c158;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -87,7 +89,7 @@
   font-size: 1.8rem;
   font-weight: 800;
   color: #f1f5f9;
-  margin-bottom: 1.25rem;
+  margin: 0 0 1.25rem 0;
 }
 
 .about-text p:not(.section-subtitle) {
@@ -97,7 +99,6 @@
   margin-bottom: 1rem;
 }
 
-/* Misión y Visión (Tarjetas oscuras sólidas) */
 .mission-section {
   width: 100%;
   max-width: 1200px;
@@ -111,27 +112,29 @@
 }
 
 .mission-card {
-  background: #161f2c;
-  border: 1px solid #30363d;
+  background: linear-gradient(155deg, rgba(22, 31, 44, 0.96), rgba(15, 22, 32, 0.96));
+  border: 1px solid rgba(212, 175, 55, 0.36);
   border-radius: 12px;
   padding: 2.5rem;
   text-align: center;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
   .mission-card:hover {
-    border-color: rgba(56, 189, 248, 0.4);
-    transform: translateY(-2px);
+    border-color: #d4af37;
+    transform: translateY(-3px);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.5), 0 0 16px rgba(212, 175, 55, 0.16);
   }
 
   .mission-card h2 {
     color: #f1f5f9;
     font-size: 1.5rem;
     font-weight: 800;
-    margin-bottom: 1rem;
+    margin: 0 0 1rem 0;
   }
 
   .mission-card p {
@@ -140,7 +143,6 @@
     margin: 0;
   }
 
-/* Características (Qué ofrecemos) */
 .features-section {
   background: transparent;
   padding: 4rem 1.5rem;
@@ -149,6 +151,8 @@
 .section-header {
   max-width: 1200px;
   margin: 0 auto 2rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.25);
 }
 
 .features-grid {
@@ -160,24 +164,25 @@
 }
 
 .feature-card {
-  background: #161f2c;
-  border: 1px solid #30363d;
-  border-radius: 10px;
+  background: linear-gradient(160deg, rgba(22, 31, 44, 0.96), rgba(15, 22, 32, 0.96));
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  border-radius: 12px;
   padding: 1.75rem;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
   .feature-card:hover {
     transform: translateY(-4px);
-    border-color: #38bdf8;
-    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.12);
+    border-color: #d4af37;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5), 0 0 16px rgba(212, 175, 55, 0.18);
   }
 
   .feature-card h3 {
     font-size: 1.1rem;
     font-weight: 700;
     color: #f1f5f9;
-    margin-bottom: 0.75rem;
+    margin: 0 0 0.75rem 0;
   }
 
   .feature-card p {
@@ -187,17 +192,17 @@
     margin: 0;
   }
 
-/* Llamada a la Acción (CTA) */
 .about-cta {
   padding: 4rem 1.5rem;
   text-align: center;
+  border-top: 1px solid rgba(212, 175, 55, 0.22);
 }
 
   .about-cta h2 {
     font-size: 2rem;
     font-weight: 800;
     color: #f1f5f9;
-    margin-bottom: 1rem;
+    margin: 0 0 1rem 0;
   }
 
   .about-cta p {
@@ -211,19 +216,19 @@
   display: inline-block;
   background: #38bdf8;
   color: #0b0f15;
+  border: 1px solid rgba(212, 175, 55, 0.45);
   padding: 0.75rem 1.75rem;
-  border-radius: 6px;
+  border-radius: 8px;
   font-weight: 700;
   text-decoration: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
   .back-home-btn:hover {
-    opacity: 0.9;
+    opacity: 0.92;
     transform: translateY(-2px);
   }
 
-/* Adaptación para móviles y tablets */
 @media (max-width: 768px) {
   .about-title {
     font-size: 2.2rem;
@@ -231,6 +236,11 @@
 
   .mission-section {
     grid-template-columns: 1fr;
+    padding: 0 1.25rem 3rem;
+  }
+
+  .mission-card {
+    padding: 1.75rem;
   }
 
   .features-grid {
@@ -255,6 +265,10 @@
     padding: 3rem 1.25rem;
   }
 
+  .about-text {
+    padding-left: 0.9rem;
+  }
+
   .features-section {
     padding: 3rem 1.25rem;
   }
@@ -263,7 +277,11 @@
     grid-template-columns: 1fr;
   }
 
-  .about-cta h2 {
-    font-size: 1.6rem;
+  .about-cta {
+    padding: 3rem 1.25rem;
   }
+
+    .about-cta h2 {
+      font-size: 1.6rem;
+    }
 }

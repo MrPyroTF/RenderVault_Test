@@ -1,2 +1,15 @@
+@if (!isBootstrapping()) {
 <router-outlet></router-outlet>
+}
+
 <app-loading-modal></app-loading-modal>
+
+@if (sessionExpiredModal) {
+<div class="modal-backdrop">
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <h3>Sesión expirada</h3>
+    <p>Tu sesión ha expirado por inactividad.</p>
+    <button type="button" (click)="closeSessionExpiredModal()">Ir a Iniciar Sesión</button>
+  </div>
+</div>
+}
